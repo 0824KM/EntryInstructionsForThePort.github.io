@@ -1,0 +1,322 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 适配手机扫码，禁止缩放 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>进港登记系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        /* 遮罩层 */
+        .mask {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* 进港须知弹框 */
+        .notice-box {
+            width: 90%;
+            max-width: 500px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 30px 20px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .notice-box h2 {
+            text-align: center;
+            color: #e63946;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+        .notice-box p {
+            line-height: 1.8;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #333;
+        }
+        .confirm-btn {
+            width: 100%;
+            height: 45px;
+            background: #e63946;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        /* 表单容器 */
+        .form-container {
+            width: 90%;
+            max-width: 500px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 30px 20px;
+            margin: 0 auto;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: none; /* 初始隐藏，确认须知后显示 */
+        }
+        .form-container h3 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 25px;
+            font-size: 18px;
+        }
+        /* 表单项 */
+        .form-item {
+            margin-bottom: 20px;
+        }
+        .form-item label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+        .form-item input {
+            width: 100%;
+            height: 45px;
+            padding: 0 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+        }
+        .form-item input:focus {
+            border-color: #e63946;
+        }
+        /* 提交按钮 */
+        .submit-btn {
+            width: 100%;
+            height: 48px;
+            background: #2a9d8f;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 17px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .submit-btn:disabled {
+            background: #90e0d3;
+            cursor: not-allowed;
+        }
+        /* 操作按钮（导出） */
+        .operate-btn {
+            width: 90%;
+            max-width: 500px;
+            margin: 20px auto 0;
+            text-align: right;
+            display: none;
+        }
+        .export-btn {
+            padding: 10px 20px;
+            background: #f77f00;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        /* 提示框 */
+        .tip {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 15px 25px;
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            border-radius: 6px;
+            z-index: 200;
+            display: none;
+        }
+        /* 响应式调整 */
+        @media (max-width: 400px) {
+            .notice-box, .form-container {
+                padding: 20px 15px;
+            }
+            .confirm-btn, .submit-btn {
+                height: 40px;
+                font-size: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 进港须知弹框（初始显示） -->
+    <div class="mask" id="noticeMask">
+        <div class="notice-box">
+            <h2>进港须知</h2>
+            <p>1. 进入港区车辆需遵守港区交通规则，限速5公里/小时，禁止逆行、违停。</p>
+            <p>2. 司机需全程佩戴口罩，配合港区工作人员的身份核验和货物检查。</p>
+            <p>3. 港区内禁止吸烟、乱扔垃圾，严禁携带易燃易爆等危险物品。</p>
+            <p>4. 货物装卸期间，司机需在指定区域等候，不得擅自进入作业区。</p>
+            <p>5. 离开港区前，需确认车辆货物绑扎牢固，避免货物掉落造成安全事故。</p>
+            <p>6. 如遇问题，请及时联系港区现场工作人员，联系电话：021-12345678。</p>
+            <p>7. 确认已阅读并遵守以上须知后，点击下方按钮进入信息登记环节。</p>
+            <button class="confirm-btn" id="confirmRead">确定已读</button>
+        </div>
+    </div>
+
+    <!-- 信息填写表单（初始隐藏） -->
+    <div class="form-container" id="infoForm">
+        <h3>司机信息登记</h3>
+        <div class="form-item">
+            <label for="carNum">车辆车牌号 <span style="color:red">*</span></label>
+            <input type="text" id="carNum" placeholder="请输入车牌号，如沪A12345">
+        </div>
+        <div class="form-item">
+            <label for="driverName">司机姓名 <span style="color:red">*</span></label>
+            <input type="text" id="driverName" placeholder="请输入司机真实姓名">
+        </div>
+        <div class="form-item">
+            <label for="phoneNum">联系电话 <span style="color:red">*</span></label>
+            <input type="tel" id="phoneNum" placeholder="请输入11位手机号码">
+        </div>
+        <button class="submit-btn" id="submitInfo">提交信息</button>
+    </div>
+
+    <!-- 导出按钮（表单显示后显示） -->
+    <div class="operate-btn" id="operateBtn">
+        <button class="export-btn" id="exportData">导出今日登记数据</button>
+    </div>
+
+    <!-- 全局提示框 -->
+    <div class="tip" id="tipBox"></div>
+
+    <script>
+        // 获取DOM元素
+        const noticeMask = document.getElementById('noticeMask');
+        const confirmRead = document.getElementById('confirmRead');
+        const infoForm = document.getElementById('infoForm');
+        const operateBtn = document.getElementById('operateBtn');
+        const carNum = document.getElementById('carNum');
+        const driverName = document.getElementById('driverName');
+        const phoneNum = document.getElementById('phoneNum');
+        const submitInfo = document.getElementById('submitInfo');
+        const exportData = document.getElementById('exportData');
+        const tipBox = document.getElementById('tipBox');
+
+        // 1. 确认已读须知：隐藏弹框，显示表单和导出按钮
+        confirmRead.addEventListener('click', () => {
+            noticeMask.style.display = 'none';
+            infoForm.style.display = 'block';
+            operateBtn.style.display = 'block';
+        });
+
+        // 2. 显示提示框函数（自动消失）
+        function showTip(text) {
+            tipBox.innerText = text;
+            tipBox.style.display = 'block';
+            setTimeout(() => {
+                tipBox.style.display = 'none';
+            }, 2000);
+        }
+
+        // 3. 表单验证函数
+        function validateForm() {
+            const car = carNum.value.trim();
+            const name = driverName.value.trim();
+            const phone = phoneNum.value.trim();
+            // 车牌号非空
+            if (!car) {
+                showTip('请输入车辆车牌号');
+                return false;
+            }
+            // 姓名非空
+            if (!name) {
+                showTip('请输入司机姓名');
+                return false;
+            }
+            // 手机号格式验证（11位数字，以1开头）
+            const phoneReg = /^1[3-9]\d{9}$/;
+            if (!phoneReg.test(phone)) {
+                showTip('请输入正确的11位手机号码');
+                return false;
+            }
+            return true;
+        }
+
+        // 4. 提交信息：验证通过后保存到localStorage
+        submitInfo.addEventListener('click', () => {
+            if (!validateForm()) return;
+            // 构造数据对象（添加提交时间，精确到分秒，用于按天筛选）
+            const now = new Date();
+            const submitTime = now.toLocaleString('zh-CN'); // 格式：2026/2/6 14:30:25
+            const dateKey = now.toLocaleDateString('zh-CN'); // 日期键：2026/2/6（用于按天导出）
+            const info = {
+                carNum: carNum.value.trim(),
+                driverName: driverName.value.trim(),
+                phoneNum: phoneNum.value.trim(),
+                submitTime,
+                dateKey
+            };
+            // 从localStorage获取已有数据，无则为空数组
+            let dataList = JSON.parse(localStorage.getItem('portDriverInfo')) || [];
+            // 添加新数据
+            dataList.push(info);
+            // 保存回localStorage
+            localStorage.setItem('portDriverInfo', JSON.stringify(dataList));
+            // 提示成功并清空表单
+            showTip('提交成功！');
+            carNum.value = '';
+            driverName.value = '';
+            phoneNum.value = '';
+        });
+
+        // 5. 导出今日数据：生成Excel文件下载（前端原生实现，无需插件）
+        exportData.addEventListener('click', () => {
+            // 获取今日日期键（和提交时的dateKey一致）
+            const today = new Date().toLocaleDateString('zh-CN');
+            // 获取所有数据并筛选今日数据
+            let allData = JSON.parse(localStorage.getItem('portDriverInfo')) || [];
+            let todayData = allData.filter(item => item.dateKey === today);
+            // 无今日数据提示
+            if (todayData.length === 0) {
+                showTip('今日暂无登记数据！');
+                return;
+            }
+            // 构造Excel表头和内容（csv格式，可直接用Excel打开）
+            let csvContent = '车牌号,司机姓名,联系电话,提交时间\n'; // 表头
+            todayData.forEach(item => {
+                // 拼接每行数据，处理逗号（避免csv格式错乱）
+                csvContent += `${item.carNum.replace(/,/g, '，')},${item.driverName.replace(/,/g, '，')},${item.phoneNum},${item.submitTime.replace(/,/g, '，')}\n`;
+            });
+            // 生成blob文件
+            const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvContent], { type: 'text/csv;charset=utf-8;' });
+            // 创建下载链接
+            const downloadLink = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            downloadLink.href = url;
+            // 文件名：进港登记_20260206.csv
+            downloadLink.download = `进港登记_${today.replace(/\//g, '')}.csv`;
+            document.body.appendChild(downloadLink);
+            // 触发下载
+            downloadLink.click();
+            // 释放资源
+            document.body.removeChild(downloadLink);
+            URL.revokeObjectURL(url);
+            showTip('导出成功！');
+        });
+    </script>
+</body>
+</html>
